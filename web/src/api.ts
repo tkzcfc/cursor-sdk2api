@@ -42,6 +42,22 @@ export async function addManagedAccount(apiKey: string): Promise<ManagementAccou
   return body.account;
 }
 
+export interface GatewaySettings {
+  grok_fast: boolean;
+}
+
+export async function getGatewaySettings(): Promise<GatewaySettings> {
+  return managementSettingsJson<GatewaySettings>({ method: "GET" });
+}
+
+export async function setGatewaySettings(grokFast: boolean): Promise<GatewaySettings> {
+  return managementSettingsJson<GatewaySettings>({
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ grok_fast: grokFast }),
+  });
+}
+
 export async function setManagedDefaultProfile(
   id: string,
   defaultProfile: "sdk" | "sand",
@@ -128,6 +144,13 @@ async function getJson<T>(path: string, apiKey?: string): Promise<T> {
   const response = await fetch(path, {
     headers: apiKey ? { authorization: `Bearer ${apiKey}` } : undefined,
   });
+  if (!response.ok) throw new Error(await errorMessage(response));
+  return (await response.json()) as T;
+}
+
+async function managementSettingsJson<T>(init: RequestInit): Promise<T> {
+  const headers = new Headers(init.headers);
+  const response = await fetch("/v0/management/settings", { ...init, headers });
   if (!response.ok) throw new Error(await errorMessage(response));
   return (await response.json()) as T;
 }

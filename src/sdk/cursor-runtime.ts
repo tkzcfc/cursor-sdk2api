@@ -19,16 +19,14 @@ import {
   type SdkStreamEvent,
   type SdkUsage,
 } from "./port.js";
+import { applyGrokFastDefault } from "./grok-fast.js";
 
 function withGrokFastDefault(
   modelId: string,
   params?: Array<{ id: string; value: string }>,
 ): Array<{ id: string; value: string }> | undefined {
-  if (!modelId.toLowerCase().startsWith("grok")) return params;
-  const list = params ? [...params] : [];
-  if (list.some((p) => p.id === "fast")) return params;
-  list.push({ id: "fast", value: "false" });
-  return list;
+  // Direct runtime use stays on standard mode; createApp applies the saved setting first.
+  return applyGrokFastDefault(modelId, params, false);
 }
 
 import { redactSecrets, SdkAgentMissingError, sdkFailure } from "../errors.js";

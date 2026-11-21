@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { addManagedAccount, getHealth, getManagedAccounts, probeManagedAccount, removeManagedAccount, runPrompt, setManagedDefaultProfile } from "./api";
+import { addManagedAccount, getGatewaySettings, getHealth, getManagedAccounts, probeManagedAccount, removeManagedAccount, runPrompt, setGatewaySettings, setManagedDefaultProfile } from "./api";
 import { go, hrefFor, readRoute, type Route } from "./nav";
 import { RailNav } from "./RailNav";
 import { AccountDetailPage } from "./pages/AccountDetailPage";
@@ -122,6 +122,11 @@ const COPY = {
       runtimeSand: "Sand",
       runtimeHint: "Applies to new sessions only.",
       runtimeSandOff: "Sand is available after Grok Bot access is granted.",
+      grokFastTitle: "Grok request mode",
+      grokFastNormal: "Normal",
+      grokFastFast: "Fast",
+      grokFastHint: "This sets the Cursor SDK fast parameter for all Grok model requests. Other models are unchanged. Later requests use the saved setting. A session that is already running keeps its current agent; start a new session if you need the change immediately.",
+      grokFastError: "Could not save Grok request mode.",
       fableOn: "On",
       fableOff: "Off",
       fableUnknown: "Untested",
@@ -296,6 +301,11 @@ const COPY = {
       runtimeSand: "Sand",
       runtimeHint: "只对新会话生效。",
       runtimeSandOff: "开通 Grok Bot 额度后才能选用 Sand。",
+      grokFastTitle: "Grok 请求模式",
+      grokFastNormal: "普通",
+      grokFastFast: "Fast",
+      grokFastHint: "此项控制所有 Grok 模型请求传给 Cursor SDK 的 fast 参数，其他模型不受影响。之后的新请求会使用保存后的设置。已经在进行中的会话会沿用当前 Agent；如需立即切换，请新开会话。",
+      grokFastError: "Grok 请求模式没有保存成功。",
       fableOn: "已开",
       fableOff: "未开",
       fableUnknown: "未测",
@@ -389,6 +399,9 @@ export function App() {
   const [protocol, setProtocol] = useState<Protocol>("messages");
   const [selectedModel, setSelectedModel] = useState("");
   const [profileError, setProfileError] = useState("");
+  const [grokFast, setGrokFast] = useState(false);
+  const [grokFastSaving, setGrokFastSaving] = useState(false);
+  const [grokFastError, setGrokFastError] = useState("");
   const [prompt, setPrompt] = useState("Reply with a short status check for this gateway.");
   const [stream, setStream] = useState(true);
   const [output, setOutput] = useState("");
@@ -412,8 +425,29 @@ export function App() {
       setHealthError("");
     } catch (error: unknown) {
       setHealthError(messageOf(error));
+    }
+    try {
+      const nextSettings = await getGatewaySettings();
+      setGrokFast(nextSettings.grok_fast);
+      setGrokFastError("");
+    } catch (error: unknown) {
+      setGrokFastError(messageOf(error) || t.home.grokFastError);
     } finally {
       setRefreshingHealth(false);
+    }
+  };
+
+  const setGrokFastMode = async (next: boolean) => {
+    if (next === grokFast || grokFastSaving) return;
+    setGrokFastSaving(true);
+    setGrokFastError("");
+    try {
+      const saved = await setGatewaySettings(next);
+      setGrokFast(saved.grok_fast);
+    } catch (error: unknown) {
+      setGrokFastError(messageOf(error) || t.home.grokFastError);
+    } finally {
+      setGrokFastSaving(false);
     }
   };
 
@@ -674,6 +708,10 @@ export function App() {
             roster={roster}
             onCopy={copyValue}
             onRefresh={() => void refreshHealth()}
+            grokFast={grokFast}
+            grokFastSaving={grokFastSaving}
+            grokFastError={grokFastError}
+            onGrokFast={(next) => void setGrokFastMode(next)}
           />
         ) : null}
         {route.page === "quota" ? (

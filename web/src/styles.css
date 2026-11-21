@@ -324,6 +324,9 @@ html[lang="zh-CN"] .easy-head h2 { letter-spacing: 0; }
 .easy-facts dt { color: var(--mute); font-size: 12px; }
 .easy-facts dd { font-weight: 500; overflow-wrap: anywhere; }
 .easy-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.grok-fast-card { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hair); }
+.grok-fast-card .subhead { margin: 0 0 10px; }
+.grok-fast-card .field-error { padding: 8px 0 0; }
 .api-cards {
   display: grid;
   grid-template-columns: 1fr;

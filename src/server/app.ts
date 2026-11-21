@@ -57,6 +57,8 @@ import type { SdkRuntime } from "../sdk/port.js";
 import { ModelCatalog } from "../sdk/catalog.js";
 import { headerValue, readJsonBody, requestPath, sendError, sendJson, sendOpenAIError } from "./http-util.js";
 import { serveConsole } from "./console.js";
+import { GatewaySettingsStore, publicGatewaySettings } from "../core/gateway-settings.js";
+import { applyGrokFastDefault } from "../sdk/grok-fast.js";
 
 export interface App {
   config: GatewayConfig;
@@ -145,7 +147,9 @@ export function createApp(input: {
   sandHealth?: SandLoaderHealth;
   assertSandAccess?: (apiKey: string) => Promise<void>;
 }): App {
-  const { config, sdk, clock, logger, workspaceDir, beforeApplyBoundary } = input;
+  const { config, clock, logger, workspaceDir, beforeApplyBoundary } = input;
+  const settings = new GatewaySettingsStore(config.stateDir);
+  const sdk = withGrokFastSettings(input.sdk, settings);
   const fetchSandQuota = input.fetchSandQuota ?? fetchCursorSandQuota;
   const sandHealth = input.sandHealth ?? inspectSandLoader();
   const assertSandAccess = input.assertSandAccess ?? (async (apiKey: string) => {
@@ -506,6 +510,22 @@ export function createApp(input: {
         throw invalidRequest("protocol must be messages, chat, or responses");
       }
 
+      if (path === "/v0/management/settings") {
+        if (method === "GET") {
+          sendJson(res, 200, publicGatewaySettings(settings.get()), requestId);
+          return;
+        }
+        if (method === "PUT") {
+          const body = await readJsonBody(req, config.maxBodyBytes) as { grok_fast?: unknown } | undefined;
+          if (typeof body?.grok_fast !== "boolean") {
+            throw invalidRequest("grok_fast is invalid");
+          }
+          const updated = settings.set({ grokFast: body.grok_fast });
+          sendJson(res, 200, publicGatewaySettings(updated), requestId);
+          return;
+        }
+      }
+
       if (path === "/v0/management/accounts/default_profile" && method === "PUT") {
         const body = await readJsonBody(req, config.maxBodyBytes) as {
           id?: unknown;
@@ -792,6 +812,35 @@ export function createApp(input: {
     },
     close() {
       ledger?.close();
+    },
+  };
+}
+
+function withGrokFastSettings(sdk: SdkRuntime, settings: GatewaySettingsStore): SdkRuntime {
+  return {
+    get sdkVersion() {
+      return sdk.sdkVersion;
+    },
+    createAgent(input) {
+      return sdk.createAgent({
+        ...input,
+        modelParams: applyGrokFastDefault(input.modelId, input.modelParams, settings.get().grokFast),
+      });
+    },
+    resumeAgent(input) {
+      return sdk.resumeAgent({
+        ...input,
+        modelParams: applyGrokFastDefault(input.modelId, input.modelParams, settings.get().grokFast),
+      });
+    },
+    listModels(apiKey) {
+      return sdk.listModels(apiKey);
+    },
+    getAccount(apiKey) {
+      return sdk.getAccount(apiKey);
+    },
+    probeCredential(apiKey) {
+      return sdk.probeCredential(apiKey);
     },
   };
 }

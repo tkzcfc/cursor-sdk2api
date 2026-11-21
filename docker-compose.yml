@@ -1,7 +1,7 @@
 services:
   gateway:
     build: .
-    restart: "no"
+    restart: "on-failure"
     mem_limit: 5g
     memswap_limit: 5g
     ports:

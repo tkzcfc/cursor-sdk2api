@@ -76,7 +76,7 @@ test("completed follow-up after process restart resumes the SDK agent", async ()
   expect(app2.sdk.resumeCalls).toHaveLength(1);
   expect(app2.sdk.lastResume?.agentId).toBe(agentId);
   expect(app2.sdk.lastResume?.modelId).toBe("grok-4.6");
-  expect(app2.sdk.lastResume?.modelParams).toEqual([{ id: "effort", value: "xhigh" }]);
+  expect(app2.sdk.lastResume?.modelParams).toEqual([{ id: "effort", value: "xhigh" }, { id: "fast", value: "false" }]);
   expect(app2.sdk.lastAllowlist).toEqual([]);
   expect(app2.sdk.lastCreate).toBeUndefined();
 });

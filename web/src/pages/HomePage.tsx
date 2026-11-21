@@ -27,6 +27,10 @@ export function HomePage({
   roster,
   onCopy,
   onRefresh,
+  grokFast,
+  grokFastSaving,
+  grokFastError,
+  onGrokFast,
 }: {
   t: HomeCopy;
   origin: string;
@@ -41,6 +45,10 @@ export function HomePage({
   roster: RosterItem[];
   onCopy: (label: string, value: string) => void;
   onRefresh: () => void;
+  grokFast: boolean;
+  grokFastSaving: boolean;
+  grokFastError: string;
+  onGrokFast: (next: boolean) => void;
 }) {
   const passed = roster.filter((item) => item.testState === "pass");
   const failed = roster.filter((item) => item.testState === "fail");
@@ -70,6 +78,31 @@ export function HomePage({
             <div><dt>{t.version}</dt><dd>{version}</dd></div>
             <div><dt>{t.net}</dt><dd>{network}</dd></div>
           </dl>
+          <div className="grok-fast-card">
+            <h2 className="subhead">{t.grokFastTitle}</h2>
+            <div className="runtime-profile" role="group" aria-label={t.grokFastTitle}>
+              <Button
+                variant={!grokFast ? "primary" : "secondary"}
+                size="sm"
+                disabled={grokFastSaving}
+                aria-pressed={!grokFast}
+                onClick={() => onGrokFast(false)}
+              >
+                {t.grokFastNormal}
+              </Button>
+              <Button
+                variant={grokFast ? "primary" : "secondary"}
+                size="sm"
+                disabled={grokFastSaving}
+                aria-pressed={grokFast}
+                onClick={() => onGrokFast(true)}
+              >
+                {t.grokFastFast}
+              </Button>
+            </div>
+            <p className="runtime-hint">{t.grokFastHint}</p>
+            {grokFastError ? <p className="field-error" role="alert">{grokFastError}</p> : null}
+          </div>
           <div className="easy-actions">
             <Button variant="secondary" size="sm" loading={refreshing} disabled={refreshing} onClick={onRefresh}>
               {t.refresh}
@@ -226,4 +259,9 @@ export type HomeCopy = {
   keyPlaceholder: string;
   keyHelp: string;
   remove: string;
+  grokFastTitle: string;
+  grokFastNormal: string;
+  grokFastFast: string;
+  grokFastHint: string;
+  grokFastError: string;
 };
