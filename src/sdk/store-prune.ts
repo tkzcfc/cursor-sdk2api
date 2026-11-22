@@ -4,7 +4,8 @@
 // every read/write does readFile(whole file) + JSON.parse(every line) + rewrite.
 // checkpoints.ndjson grows unbounded and eventually blows the V8 heap.
 //
-// Findings from @cursor/sdk 1.0.30 (dist/cjs/index.js, JsonlLocalAgentStore):
+// Findings re-verified against @cursor/sdk 1.4.2 (dist/esm/index.js, JsonlLocalAgentStore):
+// The on-disk names remain agents.ndjson, runs.ndjson, run_events.ndjson, and checkpoints.ndjson.
 //  - No in-memory cache: each operation re-reads the file from disk.
 //  - Every mutation rewrites the whole file via `.<name>.<hex>.tmp` + rename (atomic).
 //  - Writes are serialized only inside the SDK (module-private promise chain), so we

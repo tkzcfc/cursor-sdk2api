@@ -106,7 +106,7 @@ function render(overrides: Partial<Parameters<typeof HomePage>[0]> = {}) {
       copied: "",
       ready: "Ready",
       readyOk: true,
-      sdk: "1.0.30",
+      sdk: "1.4.2",
       version: "0.4.0",
       instance: "inst_abc",
       network: "direct",

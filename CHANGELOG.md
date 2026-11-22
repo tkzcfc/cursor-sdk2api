@@ -13,6 +13,8 @@
 
 ## Unreleased
 
+- Upgrade the exact `@cursor/sdk` pin from 1.0.30 to 1.4.2, add a direct exact `zod` 3.25.76 dependency required since 1.0.38, and refresh the Sand client-type hash contract for the 1.4.2 ESM layout (`dist/esm/index.js` and `dist/esm/977.js`).
+
 - Ordinary turns now follow BeefAPI's Cursor Agent contract: a typed turn IR, exact-lineage Agent reuse, and `send(current turn)` instead of flattening the whole transcript on every request. Tool continuation, `x-cursor-session-id` follow-up, and cold rebuild remain. Disable with `ORDINARY_TURN_COORDINATOR=0`.
 
 - `/v1/messages` accepts sub2api compatibility roles without flattening the transcript: `system`/`developer` remain in order, historical `tool`/`function` output stays visible to the Harness, and a trailing tool result requires a real call id before entering continuation lookup.

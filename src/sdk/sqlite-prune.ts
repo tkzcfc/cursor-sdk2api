@@ -1,6 +1,6 @@
 // Idle-agent pruning for the SDK SqliteLocalAgentStore (SDK_STORE_BACKEND=sqlite).
 //
-// Verified against @cursor/sdk 1.0.30 (dist/esm/sqlite.js + local-runtime chunks):
+// Re-verified against @cursor/sdk 1.4.2 (dist/esm/sqlite.js + 656.js/730.js/856.js):
 //  - store.agents.delete({filter:{agentIds:[id]}}) deletes, per agent: every run's
 //    run_events rows (index.db), the checkpoint blob store (rm -rf agents/<hash>/,
 //    after disposing its cached sqlite handle), then runs + agent rows (index.db).

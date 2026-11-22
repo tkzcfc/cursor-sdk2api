@@ -366,7 +366,7 @@ test("lineage expiry blocks follow-up after TTL", async () => {
 test("createCursorRuntime opens the SQLite agent store root under STATE_DIR by default", () => {
   const stateDir = mkdtempSync(join(tmpdir(), "cursor-sdk2api-sdk-store-"));
   const runtime = createCursorRuntime({ stateDir });
-  expect(runtime.sdkVersion).toBe("1.0.30");
+  expect(runtime.sdkVersion).toBe("1.4.2");
   expect(runtime.stores.backend).toBe("sqlite");
   expect(existsSync(join(stateDir, "sdk-store-sqlite"))).toBe(true);
 });

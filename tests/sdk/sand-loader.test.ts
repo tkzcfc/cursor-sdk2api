@@ -78,10 +78,10 @@ test("rewriteSandSdkSource fails closed on extra occurrence", () => {
 
 test("rewriteSandSdkSource fails closed on replacement count mismatch", () => {
   const error = expectMismatch(
-    () => rewriteSandSdkSource("dist/esm/357.js", "no client-type header here"),
+    () => rewriteSandSdkSource("dist/esm/977.js", "no client-type header here"),
     "replacement_count",
   );
-  expect(error.file).toBe("dist/esm/357.js");
+  expect(error.file).toBe("dist/esm/977.js");
   expect(error.expected).toBe(1);
   expect(error.found).toBe(0);
 });
@@ -89,19 +89,19 @@ test("rewriteSandSdkSource fails closed on replacement count mismatch", () => {
 test("assertSandContract fails closed when a contracted file is missing", () => {
   const root = tempDir("cursor-sand-missing-");
   writeTree(root, {
-    "package.json": JSON.stringify({ name: "@cursor/sdk", version: "1.0.30" }),
+    "package.json": JSON.stringify({ name: "@cursor/sdk", version: "1.4.2" }),
     "dist/esm/index.js": `${INDEX_FROM_OBJECT}${INDEX_FROM_SET}`,
   });
   const error = expectMismatch(() => assertSandContract(root), "missing_file");
-  expect(error.file).toBe("dist/esm/357.js");
+  expect(error.file).toBe("dist/esm/977.js");
 });
 
 test("assertSandContract fails closed on original hash mismatch", () => {
   const root = tempDir("cursor-sand-hash-");
   writeTree(root, {
-    "package.json": JSON.stringify({ name: "@cursor/sdk", version: "1.0.30" }),
+    "package.json": JSON.stringify({ name: "@cursor/sdk", version: "1.4.2" }),
     "dist/esm/index.js": `changed ${INDEX_FROM_OBJECT} ${INDEX_FROM_SET}`,
-    "dist/esm/357.js": INDEX_FROM_OBJECT,
+    "dist/esm/977.js": INDEX_FROM_OBJECT,
   });
   const error = expectMismatch(() => assertSandContract(root), "original_hash");
   expect(error.file).toBe("dist/esm/index.js");
@@ -115,7 +115,7 @@ test("assertSandContract fails closed when an extra ESM file needs a patch", () 
   writeTree(root, {
     "package.json": readFileSync(join(sourceDir, "package.json"), "utf8"),
     "dist/esm/index.js": readFileSync(join(sourceDir, "dist/esm/index.js"), "utf8"),
-    "dist/esm/357.js": readFileSync(join(sourceDir, "dist/esm/357.js"), "utf8"),
+    "dist/esm/977.js": readFileSync(join(sourceDir, "dist/esm/977.js"), "utf8"),
     "dist/esm/999.js": INDEX_FROM_OBJECT,
   });
   const error = expectMismatch(() => assertSandContract(root), "extra_occurrence");
@@ -149,39 +149,39 @@ test("createSandSdkClone refuses to write back into the source SDK tree", async 
 });
 
 test(
-  "createSandSdkClone patches installed @cursor/sdk 1.0.30 without mutating the source tree",
+  "createSandSdkClone patches installed @cursor/sdk 1.4.2 without mutating the source tree",
   async () => {
     const sourceDir = resolveInstalledCursorSdkDir();
     const indexPath = join(sourceDir, "dist/esm/index.js");
-    const statsigPath = join(sourceDir, "dist/esm/357.js");
+    const chunkPath = join(sourceDir, "dist/esm/977.js");
     const sourceIndexBefore = readFileSync(indexPath, "utf8");
-    const sourceStatsigBefore = readFileSync(statsigPath, "utf8");
+    const sourceChunkBefore = readFileSync(chunkPath, "utf8");
     const root = tempDir("cursor-sand-clone-");
     const targetDir = join(root, "sdk");
 
     const receipt = await createSandSdkClone({ sourceDir, targetDir });
     const sourceIndexAfter = readFileSync(indexPath, "utf8");
-    const sourceStatsigAfter = readFileSync(statsigPath, "utf8");
+    const sourceChunkAfter = readFileSync(chunkPath, "utf8");
     const patchedIndex = readFileSync(join(targetDir, "dist/esm/index.js"), "utf8");
-    const patchedStatsig = readFileSync(join(targetDir, "dist/esm/357.js"), "utf8");
+    const patchedChunk = readFileSync(join(targetDir, "dist/esm/977.js"), "utf8");
     const clonedCjs = readFileSync(join(targetDir, "dist/cjs/index.js"), "utf8");
 
     expect(sandSdkPatchContract.expectedReplacementCount).toBe(3);
     expect(receipt.replacementCount).toBe(3);
     expect(sourceIndexAfter).toBe(sourceIndexBefore);
-    expect(sourceStatsigAfter).toBe(sourceStatsigBefore);
+    expect(sourceChunkAfter).toBe(sourceChunkBefore);
     expect(sha256Hex(sourceIndexAfter)).toBe(sandSdkPatchContract.files[0]?.originalSha256);
-    expect(sha256Hex(sourceStatsigAfter)).toBe(sandSdkPatchContract.files[1]?.originalSha256);
+    expect(sha256Hex(sourceChunkAfter)).toBe(sandSdkPatchContract.files[1]?.originalSha256);
     expect(sha256Hex(patchedIndex)).toBe(sandSdkPatchContract.files[0]?.targetSha256);
-    expect(sha256Hex(patchedStatsig)).toBe(sandSdkPatchContract.files[1]?.targetSha256);
+    expect(sha256Hex(patchedChunk)).toBe(sandSdkPatchContract.files[1]?.targetSha256);
     expect(patchedIndex).toContain('"x-cursor-client-type":"sand"');
     expect(patchedIndex).toContain('set("x-cursor-client-type","sand")');
     expect(patchedIndex).not.toContain(INDEX_FROM_SET);
-    expect(patchedStatsig).toContain('"x-cursor-client-type":"sand"');
+    expect(patchedChunk).toContain('"x-cursor-client-type":"sand"');
     expect(clonedCjs).toContain(INDEX_FROM_OBJECT);
     expect(statSync(targetDir).mode & 0o777).toBe(0o700);
     expect(statSync(join(targetDir, "dist/esm/index.js")).mode & 0o777).toBe(0o600);
-    expect(statSync(join(targetDir, "dist/esm/357.js")).mode & 0o777).toBe(0o600);
+    expect(statSync(join(targetDir, "dist/esm/977.js")).mode & 0o777).toBe(0o600);
   },
   60_000,
 );
