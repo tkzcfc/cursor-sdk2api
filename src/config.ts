@@ -41,7 +41,7 @@ export interface GatewayConfig {
   consoleDir: string;
   logLevel: string;
   proxyConfigured: boolean;
-  agentTransport: "http1-proxy" | "http2-direct";
+  agentTransport: "http1-proxy" | "http1-direct" | "http2-direct";
   fetchTransport: "undici-proxy" | "fetch-direct";
   capabilities: RuntimeCapabilities;
   runtimePolicy: RuntimePolicy;

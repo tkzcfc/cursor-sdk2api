@@ -9,6 +9,7 @@ export interface HealthPayload {
     proxy_configured: boolean;
     agent_transport: string;
     fetch_transport: string;
+    agent_protocol?: "http1" | "http2";
   };
   readiness: {
     accepting_sessions: boolean;

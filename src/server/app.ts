@@ -58,6 +58,7 @@ import { ModelCatalog } from "../sdk/catalog.js";
 import { headerValue, readJsonBody, requestPath, sendError, sendJson, sendOpenAIError } from "./http-util.js";
 import { serveConsole } from "./console.js";
 import { GatewaySettingsStore, publicGatewaySettings } from "../core/gateway-settings.js";
+import { applyAgentProtocol } from "../sdk/proxy.js";
 import { applyGrokFastDefault } from "../sdk/grok-fast.js";
 
 export interface App {
@@ -149,6 +150,10 @@ export function createApp(input: {
 }): App {
   const { config, clock, logger, workspaceDir, beforeApplyBoundary } = input;
   const settings = new GatewaySettingsStore(config.stateDir);
+  const network = applyAgentProtocol(settings.get().agentProtocol);
+  config.proxyConfigured = network.configured;
+  config.agentTransport = network.agentTransport;
+  config.fetchTransport = network.fetchTransport;
   const sdk = withGrokFastSettings(input.sdk, settings);
   const fetchSandQuota = input.fetchSandQuota ?? fetchCursorSandQuota;
   const sandHealth = input.sandHealth ?? inspectSandLoader();
@@ -396,6 +401,7 @@ export function createApp(input: {
               proxy_configured: config.proxyConfigured,
               agent_transport: config.agentTransport,
               fetch_transport: config.fetchTransport,
+              agent_protocol: settings.get().agentProtocol,
             },
             runtime: "local",
             instance_id: config.instanceId,
@@ -516,11 +522,36 @@ export function createApp(input: {
           return;
         }
         if (method === "PUT") {
-          const body = await readJsonBody(req, config.maxBodyBytes) as { grok_fast?: unknown } | undefined;
-          if (typeof body?.grok_fast !== "boolean") {
-            throw invalidRequest("grok_fast is invalid");
+          const body = await readJsonBody(req, config.maxBodyBytes) as {
+            grok_fast?: unknown;
+            agent_protocol?: unknown;
+          } | undefined;
+          const current = settings.get();
+          let grokFast = current.grokFast;
+          let agentProtocol = current.agentProtocol;
+          let touched = false;
+          if (body?.grok_fast !== undefined) {
+            if (typeof body.grok_fast !== "boolean") {
+              throw invalidRequest("grok_fast is invalid");
+            }
+            grokFast = body.grok_fast;
+            touched = true;
           }
-          const updated = settings.set({ grokFast: body.grok_fast });
+          if (body?.agent_protocol !== undefined) {
+            if (body.agent_protocol !== "http1" && body.agent_protocol !== "http2") {
+              throw invalidRequest("agent_protocol is invalid");
+            }
+            agentProtocol = body.agent_protocol;
+            touched = true;
+          }
+          if (!touched) {
+            throw invalidRequest("grok_fast or agent_protocol is required");
+          }
+          const updated = settings.set({ grokFast, agentProtocol });
+          const network = applyAgentProtocol(updated.agentProtocol);
+          config.proxyConfigured = network.configured;
+          config.agentTransport = network.agentTransport;
+          config.fetchTransport = network.fetchTransport;
           sendJson(res, 200, publicGatewaySettings(updated), requestId);
           return;
         }

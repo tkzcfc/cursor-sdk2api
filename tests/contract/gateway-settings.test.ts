@@ -30,7 +30,7 @@ test("settings default to normal mode and persist across gateway restarts", asyn
 
   const initial = await fetch(`${ctx.url}/v0/management/settings`);
   expect(initial.status).toBe(200);
-  expect(await initial.json()).toEqual({ grok_fast: false });
+  expect(await initial.json()).toEqual({ grok_fast: false, agent_protocol: "http2" });
 
   const invalid = await fetch(`${ctx.url}/v0/management/settings`, {
     method: "PUT",
@@ -45,13 +45,13 @@ test("settings default to normal mode and persist across gateway restarts", asyn
     body: JSON.stringify({ grok_fast: true }),
   });
   expect(updated.status).toBe(200);
-  expect(await updated.json()).toEqual({ grok_fast: true });
+  expect(await updated.json()).toEqual({ grok_fast: true, agent_protocol: "http2" });
   expect(statSync(join(stateDir, "gateway-settings.json")).mode & 0o777).toBe(0o600);
 
   await closeTestApp(ctx);
   ctx = await startTestApp({ config: { stateDir } });
   const restored = await fetch(`${ctx.url}/v0/management/settings`);
-  expect(await restored.json()).toEqual({ grok_fast: true });
+  expect(await restored.json()).toEqual({ grok_fast: true, agent_protocol: "http2" });
 });
 
 test("Grok requests receive the saved fast default and honor an explicit override", async () => {
@@ -91,7 +91,7 @@ test("Grok requests receive the saved fast default and honor an explicit overrid
   expect(saved.status).toBe(200);
 
   const settingsAfter = await fetch(`${ctx.url}/v0/management/settings`);
-  expect(await settingsAfter.json()).toEqual({ grok_fast: true });
+  expect(await settingsAfter.json()).toEqual({ grok_fast: true, agent_protocol: "http2" });
 
   const beforeCreates = ctx.sdk.createCalls.length;
   const fastRes = await api(ctx, "/v1/messages", {
@@ -118,4 +118,32 @@ test("Grok requests receive the saved fast default and honor an explicit overrid
   });
   expect(override.status).toBe(200);
   expect(ctx.sdk.lastCreate?.modelParams).toEqual([{ id: "fast", value: "false" }]);
+});
+
+test("agent_protocol persists and can switch to http1", async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), "cursor-sdk2api-agent-protocol-"));
+  ctx = await startTestApp({ config: { stateDir } });
+
+  const updated = await fetch(`${ctx.url}/v0/management/settings`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ agent_protocol: "http1" }),
+  });
+  expect(updated.status).toBe(200);
+  expect(await updated.json()).toEqual({ grok_fast: false, agent_protocol: "http1" });
+
+  const health = await fetch(`${ctx.url}/health`);
+  expect(health.status).toBe(200);
+  const healthJson = await health.json() as {
+    network: { agent_transport: string; agent_protocol?: string; proxy_configured: boolean };
+  };
+  expect(healthJson.network.agent_protocol).toBe("http1");
+  if (!healthJson.network.proxy_configured) {
+    expect(healthJson.network.agent_transport).toBe("http1-direct");
+  }
+
+  await closeTestApp(ctx);
+  ctx = await startTestApp({ config: { stateDir } });
+  const restored = await fetch(`${ctx.url}/v0/management/settings`);
+  expect(await restored.json()).toEqual({ grok_fast: false, agent_protocol: "http1" });
 });

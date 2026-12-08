@@ -4,6 +4,7 @@ import { afterEach, expect, test } from "vitest";
 import { EnvHttpProxyAgent, getGlobalDispatcher, setGlobalDispatcher } from "undici";
 import {
   PROXY_ENV_KEYS,
+  applyAgentProtocol,
   configureSdkOutboundProxy,
   hasOutboundProxy,
   proxyEnvironment,
@@ -144,3 +145,25 @@ async function close(server: ReturnType<typeof createServer>): Promise<void> {
     server.close((error) => (error ? reject(error) : resolve()));
   });
 }
+
+test("applyAgentProtocol selects http1-direct without a proxy and clears back to http2-direct", () => {
+  const http1 = applyAgentProtocol("http1", {});
+  expect(http1).toEqual({
+    configured: false,
+    agentTransport: "http1-direct",
+    fetchTransport: "fetch-direct",
+  });
+  const http2 = applyAgentProtocol("http2", {});
+  expect(http2).toEqual({
+    configured: false,
+    agentTransport: "http2-direct",
+    fetchTransport: "fetch-direct",
+  });
+});
+
+test("applyAgentProtocol keeps http1-proxy when an outbound proxy is configured", () => {
+  const status = applyAgentProtocol("http2", { HTTPS_PROXY: "http://127.0.0.1:7890" });
+  expect(status.configured).toBe(true);
+  expect(status.agentTransport).toBe("http1-proxy");
+  expect(status.fetchTransport).toBe("undici-proxy");
+});

@@ -127,6 +127,12 @@ const COPY = {
       grokFastFast: "Fast",
       grokFastHint: "This sets the Cursor SDK fast parameter for all Grok model requests. Other models are unchanged. Later requests use the saved setting. A session that is already running keeps its current agent; start a new session if you need the change immediately.",
       grokFastError: "Could not save Grok request mode.",
+      agentProtocolTitle: "Cursor Agent protocol",
+      agentProtocolHttp1: "HTTP/1.1",
+      agentProtocolHttp2: "HTTP/2",
+      agentProtocolHint: "Chooses how the official Cursor SDK streams local Agent traffic when no outbound proxy is set. HTTP/2 is the SDK default. HTTP/1.1 uses SSE. The saved choice applies to later requests; restart is not required.",
+      agentProtocolProxyHint: "An outbound HTTP(S) proxy is configured, so Agent traffic stays on HTTP/1.1 through the proxy. Your selection is still saved and will apply when the proxy is removed.",
+      agentProtocolError: "Could not save Agent protocol.",
       fableOn: "On",
       fableOff: "Off",
       fableUnknown: "Untested",
@@ -306,6 +312,12 @@ const COPY = {
       grokFastFast: "Fast",
       grokFastHint: "此项控制所有 Grok 模型请求传给 Cursor SDK 的 fast 参数，其他模型不受影响。之后的新请求会使用保存后的设置。已经在进行中的会话会沿用当前 Agent；如需立即切换，请新开会话。",
       grokFastError: "Grok 请求模式没有保存成功。",
+      agentProtocolTitle: "Cursor Agent 协议",
+      agentProtocolHttp1: "HTTP/1.1",
+      agentProtocolHttp2: "HTTP/2",
+      agentProtocolHint: "在没有出站代理时，选择官方 Cursor SDK 本地 Agent 流使用的协议。HTTP/2 是 SDK 默认；HTTP/1.1 走 SSE。保存后对新请求生效，无需重启。",
+      agentProtocolProxyHint: "当前配置了出站 HTTP(S) 代理，Agent 流量仍强制走 HTTP/1.1 代理通路。你的选择会保存下来，去掉代理后即按所选协议生效。",
+      agentProtocolError: "Agent 协议没有保存成功。",
       fableOn: "已开",
       fableOff: "未开",
       fableUnknown: "未测",
@@ -402,6 +414,9 @@ export function App() {
   const [grokFast, setGrokFast] = useState(false);
   const [grokFastSaving, setGrokFastSaving] = useState(false);
   const [grokFastError, setGrokFastError] = useState("");
+  const [agentProtocol, setAgentProtocol] = useState<"http1" | "http2">("http2");
+  const [agentProtocolSaving, setAgentProtocolSaving] = useState(false);
+  const [agentProtocolError, setAgentProtocolError] = useState("");
   const [prompt, setPrompt] = useState("Reply with a short status check for this gateway.");
   const [stream, setStream] = useState(true);
   const [output, setOutput] = useState("");
@@ -429,7 +444,9 @@ export function App() {
     try {
       const nextSettings = await getGatewaySettings();
       setGrokFast(nextSettings.grok_fast);
+      setAgentProtocol(nextSettings.agent_protocol ?? "http2");
       setGrokFastError("");
+      setAgentProtocolError("");
     } catch (error: unknown) {
       setGrokFastError(messageOf(error) || t.home.grokFastError);
     } finally {
@@ -442,12 +459,29 @@ export function App() {
     setGrokFastSaving(true);
     setGrokFastError("");
     try {
-      const saved = await setGatewaySettings(next);
+      const saved = await setGatewaySettings({ grok_fast: next });
       setGrokFast(saved.grok_fast);
+      if (saved.agent_protocol) setAgentProtocol(saved.agent_protocol);
     } catch (error: unknown) {
       setGrokFastError(messageOf(error) || t.home.grokFastError);
     } finally {
       setGrokFastSaving(false);
+    }
+  };
+
+  const setAgentProtocolMode = async (next: "http1" | "http2") => {
+    if (next === agentProtocol || agentProtocolSaving) return;
+    setAgentProtocolSaving(true);
+    setAgentProtocolError("");
+    try {
+      const saved = await setGatewaySettings({ agent_protocol: next });
+      setAgentProtocol(saved.agent_protocol);
+      setGrokFast(saved.grok_fast);
+      setHealth(await getHealth());
+    } catch (error: unknown) {
+      setAgentProtocolError(messageOf(error) || t.home.agentProtocolError);
+    } finally {
+      setAgentProtocolSaving(false);
     }
   };
 
@@ -712,6 +746,11 @@ export function App() {
             grokFastSaving={grokFastSaving}
             grokFastError={grokFastError}
             onGrokFast={(next) => void setGrokFastMode(next)}
+            agentProtocol={agentProtocol}
+            agentProtocolSaving={agentProtocolSaving}
+            agentProtocolError={agentProtocolError}
+            onAgentProtocol={(next) => void setAgentProtocolMode(next)}
+            proxyConfigured={Boolean(health?.network.proxy_configured)}
           />
         ) : null}
         {route.page === "quota" ? (

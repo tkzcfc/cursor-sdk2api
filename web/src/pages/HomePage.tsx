@@ -31,6 +31,11 @@ export function HomePage({
   grokFastSaving,
   grokFastError,
   onGrokFast,
+  agentProtocol,
+  agentProtocolSaving,
+  agentProtocolError,
+  onAgentProtocol,
+  proxyConfigured,
 }: {
   t: HomeCopy;
   origin: string;
@@ -49,6 +54,11 @@ export function HomePage({
   grokFastSaving: boolean;
   grokFastError: string;
   onGrokFast: (next: boolean) => void;
+  agentProtocol: "http1" | "http2";
+  agentProtocolSaving: boolean;
+  agentProtocolError: string;
+  onAgentProtocol: (next: "http1" | "http2") => void;
+  proxyConfigured: boolean;
 }) {
   const passed = roster.filter((item) => item.testState === "pass");
   const failed = roster.filter((item) => item.testState === "fail");
@@ -102,6 +112,31 @@ export function HomePage({
             </div>
             <p className="runtime-hint">{t.grokFastHint}</p>
             {grokFastError ? <p className="field-error" role="alert">{grokFastError}</p> : null}
+          </div>
+          <div className="grok-fast-card">
+            <h2 className="subhead">{t.agentProtocolTitle}</h2>
+            <div className="runtime-profile" role="group" aria-label={t.agentProtocolTitle}>
+              <Button
+                variant={agentProtocol === "http2" ? "primary" : "secondary"}
+                size="sm"
+                disabled={agentProtocolSaving}
+                aria-pressed={agentProtocol === "http2"}
+                onClick={() => onAgentProtocol("http2")}
+              >
+                {t.agentProtocolHttp2}
+              </Button>
+              <Button
+                variant={agentProtocol === "http1" ? "primary" : "secondary"}
+                size="sm"
+                disabled={agentProtocolSaving}
+                aria-pressed={agentProtocol === "http1"}
+                onClick={() => onAgentProtocol("http1")}
+              >
+                {t.agentProtocolHttp1}
+              </Button>
+            </div>
+            <p className="runtime-hint">{proxyConfigured ? t.agentProtocolProxyHint : t.agentProtocolHint}</p>
+            {agentProtocolError ? <p className="field-error" role="alert">{agentProtocolError}</p> : null}
           </div>
           <div className="easy-actions">
             <Button variant="secondary" size="sm" loading={refreshing} disabled={refreshing} onClick={onRefresh}>
@@ -264,4 +299,10 @@ export type HomeCopy = {
   grokFastFast: string;
   grokFastHint: string;
   grokFastError: string;
+  agentProtocolTitle: string;
+  agentProtocolHttp1: string;
+  agentProtocolHttp2: string;
+  agentProtocolHint: string;
+  agentProtocolProxyHint: string;
+  agentProtocolError: string;
 };

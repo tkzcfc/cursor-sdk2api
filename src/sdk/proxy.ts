@@ -24,9 +24,12 @@ const ROUTING_PROXY_ENV_KEYS = [
   "all_proxy",
 ] as const;
 
+export type AgentProtocolPreference = "http1" | "http2";
+export type AgentTransport = "http1-proxy" | "http1-direct" | "http2-direct";
+
 export interface ProxyRuntimeStatus {
   configured: boolean;
-  agentTransport: "http1-proxy" | "http2-direct";
+  agentTransport: AgentTransport;
   fetchTransport: "undici-proxy" | "fetch-direct";
 }
 
@@ -123,5 +126,34 @@ export function configureSdkOutboundProxy(
     configured: true,
     agentTransport: "http1-proxy",
     fetchTransport: "undici-proxy",
+  };
+}
+
+/**
+ * Apply the operator-selected Agent protocol. An outbound proxy still forces
+ * HTTP/1.1 through the existing proxy data plane; without a proxy the preference
+ * controls whether the SDK streams over HTTP/1.1+SSE or the default HTTP/2 path.
+ */
+export function applyAgentProtocol(
+  preference: AgentProtocolPreference,
+  source: NodeJS.ProcessEnv = process.env,
+): ProxyRuntimeStatus {
+  const proxied = configureSdkOutboundProxy(source);
+  if (proxied.configured) return proxied;
+
+  if (preference === "http1") {
+    configureCursorSdk({ local: { useHttp1ForAgent: true } });
+    return {
+      configured: false,
+      agentTransport: "http1-direct",
+      fetchTransport: "fetch-direct",
+    };
+  }
+
+  configureCursorSdk({ local: { useHttp1ForAgent: null } });
+  return {
+    configured: false,
+    agentTransport: "http2-direct",
+    fetchTransport: "fetch-direct",
   };
 }

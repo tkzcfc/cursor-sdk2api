@@ -5,7 +5,8 @@ import { createLogger } from "./log.js";
 import { createApp } from "./server/app.js";
 import { agentStoreRoots, createCursorRuntime } from "./sdk/cursor-runtime.js";
 import { ensureEmptyWorkspace } from "./sdk/empty-workspace.js";
-import { configureSdkOutboundProxy } from "./sdk/proxy.js";
+import { GatewaySettingsStore } from "./core/gateway-settings.js";
+import { applyAgentProtocol } from "./sdk/proxy.js";
 import { readdir, stat, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { pruneIdleAgents } from "./sdk/store-prune.js";
@@ -52,7 +53,11 @@ function startStaleTmpCleanup(rootDir: string, log: ReturnType<typeof createLogg
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel);
-const proxy = configureSdkOutboundProxy();
+const settingsStore = new GatewaySettingsStore(config.stateDir);
+const proxy = applyAgentProtocol(settingsStore.get().agentProtocol);
+config.proxyConfigured = proxy.configured;
+config.agentTransport = proxy.agentTransport;
+config.fetchTransport = proxy.fetchTransport;
 const sdk = createCursorRuntime({ stateDir: config.stateDir });
 const workspaceDir = ensureEmptyWorkspace(config.instanceId, config.emptyWorkspaceDir);
 const app = createApp({

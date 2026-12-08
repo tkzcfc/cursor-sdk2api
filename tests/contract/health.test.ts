@@ -36,7 +36,7 @@ test("health reports runtime capability truth without account data", async () =>
     version: string;
     sdk_version: string;
     runtime: string;
-    network: { proxy_configured: boolean; agent_transport: string; fetch_transport: string };
+    network: { proxy_configured: boolean; agent_transport: string; fetch_transport: string; agent_protocol?: string };
     capabilities: Record<string, boolean>;
     verification: Record<string, unknown>;
   };
@@ -49,6 +49,7 @@ test("health reports runtime capability truth without account data", async () =>
     proxy_configured: ctx.app.config.proxyConfigured,
     agent_transport: ctx.app.config.agentTransport,
     fetch_transport: ctx.app.config.fetchTransport,
+    agent_protocol: "http2",
   });
   expect(body.capabilities).toMatchObject({
     messages: true,

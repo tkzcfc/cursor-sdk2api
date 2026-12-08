@@ -44,17 +44,21 @@ export async function addManagedAccount(apiKey: string): Promise<ManagementAccou
 
 export interface GatewaySettings {
   grok_fast: boolean;
+  agent_protocol: "http1" | "http2";
 }
 
 export async function getGatewaySettings(): Promise<GatewaySettings> {
   return managementSettingsJson<GatewaySettings>({ method: "GET" });
 }
 
-export async function setGatewaySettings(grokFast: boolean): Promise<GatewaySettings> {
+export async function setGatewaySettings(patch: {
+  grok_fast?: boolean;
+  agent_protocol?: "http1" | "http2";
+}): Promise<GatewaySettings> {
   return managementSettingsJson<GatewaySettings>({
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ grok_fast: grokFast }),
+    body: JSON.stringify(patch),
   });
 }
 
