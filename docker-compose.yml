@@ -23,6 +23,8 @@ services:
       # HTTP_PROXY: http://host.docker.internal:7890
       # NO_PROXY: 127.0.0.1,localhost
       RUN_DEADLINE_MS: ${RUN_DEADLINE_MS:-14400000}
+      GLOBAL_ACTIVE_RUNS: ${GLOBAL_ACTIVE_RUNS:-16}
+      PER_CREDENTIAL_ACTIVE_RUNS: ${PER_CREDENTIAL_ACTIVE_RUNS:-16}
     volumes:
       - cursor-sdk2api-data:/data
     # Supply keys at run time. Do not put real secrets in this file.
